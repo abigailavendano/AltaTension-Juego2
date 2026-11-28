@@ -1,0 +1,18 @@
+# Unreal Engine
+Binaries/
+Intermediate/
+Saved/
+DerivedDataCache/
+.vs/
+.vscode/
+.idea/
+*.sln
+*.suo
+*.VC.db
+*.opensdf
+*.sdf
+
+# Datos generados por las herramientas de ciudad
+herramientas/ciudad/datos/
+*.blend1
+__pycache__/
