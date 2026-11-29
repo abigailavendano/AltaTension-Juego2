@@ -280,11 +280,73 @@ def recortar(geo):
     }
 
 
-def cargar(ruta=None):
+def cargar(ruta=None, separar_propios=True):
+    """Lee el JSON de OSM. Con separar_propios, los edificios de EDIFICIOS_PROPIOS
+    (y las partes que caen dentro de ellos) se pasan de "edificios" a "propios"."""
     ruta = ruta or os.path.join(os.path.dirname(os.path.abspath(__file__)), "datos", "sanjose_osm.json")
     with open(ruta, encoding="utf-8") as f:
-        return convertir(json.load(f))
+        geo = convertir(json.load(f))
+    if separar_propios:
+        geo["edificios"], geo["propios"] = separar_edificios(geo["edificios"], getattr(cfg, "EDIFICIOS_PROPIOS", []))
+    return geo
 
+
+# ------------------------------------------------------ edificios propios
+
+def sin_tildes(texto):
+    import unicodedata
+    return "".join(c for c in unicodedata.normalize("NFD", str(texto)) if unicodedata.category(c) != "Mn").lower()
+
+
+def coincide(edificio, buscado):
+    buscado = str(buscado).strip()
+    if buscado.isdigit():
+        return str(edificio["id"]) == buscado
+    return bool(edificio["nombre"]) and sin_tildes(buscado) in sin_tildes(edificio["nombre"])
+
+
+def punto_en_poligono(x, y, anillo):
+    dentro = False
+    n = len(anillo)
+    for i in range(n):
+        x1, y1 = anillo[i]
+        x2, y2 = anillo[(i + 1) % n]
+        if (y1 > y) != (y2 > y) and x < (x2 - x1) * (y - y1) / (y2 - y1) + x1:
+            dentro = not dentro
+    return dentro
+
+
+def separar_edificios(edificios, buscados):
+    """Devuelve (resto, propios). Además de los que coinciden por nombre o id, se
+    quitan las partes sin nombre cuyo centro cae dentro de un edificio propio
+    (por ejemplo, las torres de una iglesia marcadas como building:part)."""
+    if not buscados:
+        return edificios, []
+    elegidos = [b for b in edificios if any(coincide(b, q) for q in buscados)]
+    huellas = [b["anillo"] for b in elegidos]
+    propios, resto = [], []
+    for b in edificios:
+        if b in elegidos or any(punto_en_poligono(*centro(b["anillo"]), h) for h in huellas):
+            propios.append(b)
+        else:
+            resto.append(b)
+    return resto, propios
+
+
+def buscar_por_nombre(texto, ruta=None):
+    """Para la terminal: lista los edificios cuyo nombre contiene `texto`."""
+    geo = cargar(ruta, separar_propios=False)
+    return [b for b in geo["edificios"] if coincide(b, texto)]
+
+
+if __name__ == "__main__" and len(sys.argv) > 2 and sys.argv[1] == "--buscar":
+    encontrados = buscar_por_nombre(" ".join(sys.argv[2:]))
+    if not encontrados:
+        print("No hay edificios con ese nombre en OpenStreetMap. Prueba con otra palabra.")
+    for b in encontrados:
+        x, y = centro(b["anillo"])
+        print(f'id {b["id"]:>12}  "{b["nombre"]}"  tipo={b["tipo"]}  alto={b["altura"]:.1f} m  centro=({x:.0f}, {y:.0f}) m')
+    sys.exit(0)
 
 if __name__ == "__main__":
     geo = cargar(sys.argv[1] if len(sys.argv) > 1 and not sys.argv[1].startswith("--") else None)

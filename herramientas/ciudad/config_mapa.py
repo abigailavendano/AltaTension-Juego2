@@ -85,3 +85,9 @@ COLORES_FACHADA = [
     (0.25, 0.62, 0.62),  # verde agua / turquesa
 ]
 COLOR_TECHO = (0.35, 0.33, 0.32)  # zinc / concreto oscuro
+
+# Edificios hechos a mano (con fotos). Se quitan de la ciudad generada para que
+# su caja no choque con el modelo propio. Se ponen por nombre (como aparece en
+# OpenStreetMap; basta una parte, sin importar mayúsculas ni tildes) o por id de OSM.
+# Ejemplo: EDIFICIOS_PROPIOS = ["Edificio Metálico", "Catedral Metropolitana"]
+EDIFICIOS_PROPIOS = []

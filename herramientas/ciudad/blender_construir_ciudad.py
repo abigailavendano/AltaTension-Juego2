@@ -328,6 +328,9 @@ def construir():
     capas = Capas()
 
     print(f'Edificios: {len(geo["edificios"])}')
+    if geo.get("propios"):
+        nombres = sorted({b["nombre"] for b in geo["propios"] if b["nombre"]})
+        print(f'Quitados por ser edificios propios: {len(geo["propios"])} ({", ".join(nombres)})')
     for b in geo["edificios"]:
         x, y = b["anillo"][0]
         fachada = zlib.crc32(str(b["id"]).encode()) % N_FACHADAS

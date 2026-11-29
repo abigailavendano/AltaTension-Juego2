@@ -78,6 +78,17 @@ Para usarlas: arrástralas a `Content/Materiales`, clic derecho en cada una > **
 4. Selecciona todas las mallas importadas, arrástralas al nivel y ponlas en posición (0, 0, 0).
 5. Agrega el paquete de tercera persona (Content Browser > Add > Add Feature or Content Pack > Third Person). En **World Settings > GameMode Override** elige `BP_ThirdPersonGameMode`, pon un **Player Start** en la calle y dale Play para caminar por San José. El (0,0) del mundo está en la Catedral / Parque Central.
 
+### Edificios hechos a mano (los que la gente reconoce)
+1. Busca el nombre como está en OpenStreetMap: `python osm_a_geometria.py --buscar metalico`
+2. Prepara su archivo de Blender (forma real de OSM como base y los vecinos en gris de referencia):
+   `blender --background --python edificio_propio.py -- preparar "Edificio Metálico"`
+   Se crea `datos/edificios/edificio_metalico.blend`. Modela dentro de la colección **Edificio**, sin mover el edificio de (0,0,0).
+3. Cuando esté listo, expórtalo a su lugar real:
+   `blender datos/edificios/edificio_metalico.blend --background --python edificio_propio.py -- exportar`
+4. Agrega el nombre a `EDIFICIOS_PROPIOS` en `config_mapa.py`, vuelve a correr `blender_construir_ciudad.py` (quita la caja vieja) y `importar_en_unreal.py` (mete la ciudad y todos los edificios propios).
+
+Regla de licencias: Google Maps o los 3D Tiles se pueden **mirar** como referencia, pero el modelo y las texturas tienen que ser tuyos (OpenStreetMap, tus fotos y tu modelado).
+
 ### Paso 4: mejorar el mapa (poco a poco)
 - **Alturas**: OpenStreetMap no tiene la altura de todos los edificios. Los que no la traen reciben una altura "creíble" según su tipo. Corrige a mano los importantes, o mejor aún: agrega `building:levels` en openstreetmap.org y así ayudas a todos.
 - **Relieve**: San José tiene pendientes (baja hacia el río Torres y el río María Aguilar). Para la primera versión el suelo es plano; luego se puede usar un mapa de alturas (DEM) para hacer un Landscape.

@@ -29,7 +29,8 @@ if not os.path.exists(FBX):
     FBX = r"C:\Juegos\AltaTension\herramientas\ciudad\datos\sanjose_ciudad.fbx"
 
 CARPETA_CIUDAD = "/Game/CiudadGenerada"
-CARPETAS_VIEJAS = ["/Game/Ciudad", CARPETA_CIUDAD]
+CARPETA_PROPIOS = "/Game/EdificiosPropios"   # edificios hechos a mano (datos/edificios/*.fbx)
+CARPETAS_VIEJAS = ["/Game/Ciudad", CARPETA_CIUDAD, CARPETA_PROPIOS]
 CARPETA_MATERIALES = "/Game/Materiales"
 ETIQUETA = "CiudadSanJose"
 
@@ -66,24 +67,47 @@ def quitar_ciudad_vieja():
                 log(f"No se pudo borrar {carpeta}: bórrala a mano y vuelve a correr el script")
 
 
-def importar():
-    if not os.path.exists(FBX):
-        raise RuntimeError(f"No encuentro el FBX en {FBX}. Corre primero el script de Blender.")
+def tarea_importar(archivo, destino):
     tarea = unreal.AssetImportTask()
-    tarea.set_editor_property("filename", FBX)
-    tarea.set_editor_property("destination_path", CARPETA_CIUDAD)
+    tarea.set_editor_property("filename", archivo)
+    tarea.set_editor_property("destination_path", destino)
     tarea.set_editor_property("automated", True)
     tarea.set_editor_property("replace_existing", True)
     tarea.set_editor_property("save", False)
-    unreal.AssetToolsHelpers.get_asset_tools().import_asset_tasks([tarea])
+    return tarea
 
+
+def mallas_en(carpeta):
     mallas = []
-    for ruta in eal.list_assets(CARPETA_CIUDAD, recursive=True, include_folder=False):
+    for ruta in eal.list_assets(carpeta, recursive=True, include_folder=False):
         asset = eal.load_asset(ruta)
         if isinstance(asset, unreal.StaticMesh):
             mallas.append(asset)
-    log(f"Importadas {len(mallas)} piezas")
-    if len(mallas) <= 1:
+    return mallas
+
+
+def importar():
+    if not os.path.exists(FBX):
+        raise RuntimeError(f"No encuentro el FBX en {FBX}. Corre primero el script de Blender.")
+    tareas = [tarea_importar(FBX, CARPETA_CIUDAD)]
+
+    carpeta_edificios = os.path.join(os.path.dirname(FBX), "edificios")
+    propios = sorted(f for f in os.listdir(carpeta_edificios) if f.lower().endswith(".fbx")) \
+        if os.path.isdir(carpeta_edificios) else []
+    for f in propios:
+        tareas.append(tarea_importar(os.path.join(carpeta_edificios, f), f"{CARPETA_PROPIOS}/{f[:-4]}"))
+    unreal.AssetToolsHelpers.get_asset_tools().import_asset_tasks(tareas)
+
+    mallas = mallas_en(CARPETA_CIUDAD)
+    log(f"Importadas {len(mallas)} piezas de la ciudad")
+    if propios:
+        mallas_propias = mallas_en(CARPETA_PROPIOS) if eal.does_directory_exist(CARPETA_PROPIOS) else []
+        log(f"Edificios propios: {', '.join(f[:-4] for f in propios)} ({len(mallas_propias)} piezas)")
+        mallas_ciudad = mallas
+        mallas = mallas_ciudad + mallas_propias
+    else:
+        mallas_ciudad = mallas
+    if len(mallas_ciudad) <= 1:
         log("¡Ojo! Se importó una sola pieza: Unreal juntó todo. Importa a mano con "
             "'Do Not Combine Static Meshes' (ver README).")
     return mallas
