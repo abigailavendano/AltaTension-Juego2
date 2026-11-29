@@ -47,10 +47,11 @@ def main():
             for i, slot in enumerate(malla.get_editor_property("static_materials")):
                 nombre = str(slot.get_editor_property("material_slot_name"))
                 mat = disponibles.get(nombre)
-                if mat and malla.get_material(i) != mat:
-                    malla.set_material(i, mat)
+                if mat:
                     usados.add(nombre)
-                    cambio = True
+                    if malla.get_material(i) != mat:
+                        malla.set_material(i, mat)
+                        cambio = True
             if cambio:
                 eal.save_loaded_asset(malla)
                 cambiadas += 1
