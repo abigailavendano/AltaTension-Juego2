@@ -77,11 +77,11 @@ HUECO_ESQUINA = 9.0
 # Colores de las fachadas (R, G, B de 0 a 1). Cada edificio recibe uno al azar
 # (siempre el mismo). En Unreal cada color es un material aparte: M_Fachada_1, 2...
 COLORES_FACHADA = [
-    (0.86, 0.82, 0.72),  # crema
-    (0.93, 0.80, 0.55),  # amarillo pastel
-    (0.85, 0.62, 0.52),  # salmón / terracota claro
-    (0.62, 0.74, 0.80),  # celeste
-    (0.80, 0.80, 0.78),  # gris claro / repello
-    (0.70, 0.84, 0.70),  # verde menta
+    (0.90, 0.85, 0.70),  # crema
+    (0.95, 0.80, 0.42),  # amarillo
+    (0.88, 0.56, 0.46),  # salmón / terracota claro
+    (0.52, 0.73, 0.86),  # celeste
+    (0.55, 0.82, 0.64),  # verde menta
+    (0.25, 0.62, 0.62),  # verde agua / turquesa
 ]
 COLOR_TECHO = (0.35, 0.33, 0.32)  # zinc / concreto oscuro

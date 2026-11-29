@@ -62,6 +62,11 @@ Cada vez que regeneres la ciudad:
 `M_Calles`, `M_Acera`, `M_Cordon`, `M_Peatonal`, `M_Suelo`, `M_Zacate`, `M_Arboles`, `M_Canchas`, `M_Agua`, `M_Rio`, `M_Tren`, `M_Techo`, `M_Fachada_1` … `M_Fachada_6`.
 Si un material no existe, la pieza queda con el color simple que viene de Blender.
 
+### Texturas de fachada y techo
+`herramientas/texturas/salida/` trae texturas livianas (512 px) hechas para este mapa: `T_Fachada_1` … `T_Fachada_6` (repello de colores con ventanas, una repetición por piso) y `T_Techo` (lámina de zinc). Se regeneran con `python herramientas/texturas/generar_texturas.py`.
+
+Para usarlas: arrástralas a `Content/Materiales`, clic derecho en cada una > **Crear material**, y renombra el material a `M_Fachada_1` … `M_Fachada_6` y `M_Techo`.
+
 ### Paso 3 (a mano, si el script falla)
 1. Abre el proyecto: doble clic en `AltaTension.uproject` (ver "Compilar el proyecto" abajo). Si te pregunta por la versión del motor, elige la tuya.
 2. Crea un nivel nuevo: **File > New Level > Basic**.

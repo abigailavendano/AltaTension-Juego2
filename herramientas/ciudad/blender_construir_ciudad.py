@@ -120,7 +120,9 @@ def poner_uvs(bm, caras):
             tx, ty = -n.y / largo, n.x / largo
             for loop in cara.loops:
                 co = loop.vert.co
-                loop[uv].uv = ((co.x * tx + co.y * ty) * ESCALA_UV, co.z * ESCALA_UV)
+                # Una repetición por cada 3 m de ancho y por cada piso de alto,
+                # para que las ventanas de la textura queden alineadas con los pisos.
+                loop[uv].uv = ((co.x * tx + co.y * ty) * ESCALA_UV, co.z / cfg.METROS_POR_PISO)
 
 
 def poligono_plano(bm, anillo, z):
