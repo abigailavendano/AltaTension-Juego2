@@ -161,7 +161,123 @@ def convertir(osm):
             for anillo in _anillos_de(e):
                 areas.append({"id": e["id"], "clase": clase, "nombre": tags.get("name", ""), "anillo": anillo})
 
-    return {"edificios": edificios, "vias": vias, "areas": areas, "puntos": puntos}
+    return recortar({"edificios": edificios, "vias": vias, "areas": areas, "puntos": puntos})
+
+
+# ------------------------------------------------------------ recorte al área
+
+def rectangulo_zona():
+    """(xmin, ymin, xmax, ymax) en metros del área configurada en ZONA."""
+    x0, y0 = a_metros(cfg.ZONA["sur"], cfg.ZONA["oeste"])
+    x1, y1 = a_metros(cfg.ZONA["norte"], cfg.ZONA["este"])
+    return (min(x0, x1), min(y0, y1), max(x0, x1), max(y0, y1))
+
+
+def _dentro(p, r):
+    return r[0] <= p[0] <= r[2] and r[1] <= p[1] <= r[3]
+
+
+def _recortar_segmento(a, b, r):
+    """Liang-Barsky: devuelve el pedazo del segmento a-b dentro del rectángulo, o None."""
+    dx, dy = b[0] - a[0], b[1] - a[1]
+    t0, t1 = 0.0, 1.0
+    for p, q in ((-dx, a[0] - r[0]), (dx, r[2] - a[0]), (-dy, a[1] - r[1]), (dy, r[3] - a[1])):
+        if abs(p) < 1e-12:
+            if q < 0:
+                return None
+            continue
+        t = q / p
+        if p < 0:
+            if t > t1:
+                return None
+            t0 = max(t0, t)
+        else:
+            if t < t0:
+                return None
+            t1 = min(t1, t)
+    if t1 - t0 < 1e-9:
+        return None
+    return ((a[0] + t0 * dx, a[1] + t0 * dy), (a[0] + t1 * dx, a[1] + t1 * dy))
+
+
+def recortar_linea(linea, r):
+    """Corta una línea al rectángulo; puede devolver varias líneas (si sale y vuelve a entrar)."""
+    partes, actual = [], []
+    for a, b in zip(linea, linea[1:]):
+        seg = _recortar_segmento(a, b, r)
+        if seg is None:
+            if len(actual) >= 2:
+                partes.append(actual)
+            actual = []
+            continue
+        if actual and (abs(actual[-1][0] - seg[0][0]) > 1e-6 or abs(actual[-1][1] - seg[0][1]) > 1e-6):
+            if len(actual) >= 2:
+                partes.append(actual)
+            actual = []
+        if not actual:
+            actual = [seg[0]]
+        actual.append(seg[1])
+    if len(actual) >= 2:
+        partes.append(actual)
+    return partes
+
+
+def recortar_poligono(anillo, r):
+    """Sutherland-Hodgman contra los 4 lados del rectángulo."""
+    lados = (
+        (lambda p: p[0] >= r[0], lambda a, b: _cruce_x(a, b, r[0])),
+        (lambda p: p[0] <= r[2], lambda a, b: _cruce_x(a, b, r[2])),
+        (lambda p: p[1] >= r[1], lambda a, b: _cruce_y(a, b, r[1])),
+        (lambda p: p[1] <= r[3], lambda a, b: _cruce_y(a, b, r[3])),
+    )
+    puntos = list(anillo)
+    for adentro, cruce in lados:
+        if not puntos:
+            break
+        entrada, puntos = puntos, []
+        for i, actual in enumerate(entrada):
+            previo = entrada[i - 1]
+            if adentro(actual):
+                if not adentro(previo):
+                    puntos.append(cruce(previo, actual))
+                puntos.append(actual)
+            elif adentro(previo):
+                puntos.append(cruce(previo, actual))
+    return _limpiar_anillo(puntos) if len(puntos) >= 3 else None
+
+
+def _cruce_x(a, b, x):
+    t = (x - a[0]) / (b[0] - a[0])
+    return (x, a[1] + t * (b[1] - a[1]))
+
+
+def _cruce_y(a, b, y):
+    t = (y - a[1]) / (b[1] - a[1])
+    return (a[0] + t * (b[0] - a[0]), y)
+
+
+def centro(anillo):
+    return (sum(p[0] for p in anillo) / len(anillo), sum(p[1] for p in anillo) / len(anillo))
+
+
+def recortar(geo):
+    r = rectangulo_zona()
+    vias = []
+    for v in geo["vias"]:
+        for parte in recortar_linea(v["linea"], r):
+            vias.append(dict(v, linea=parte))
+    areas = []
+    for a in geo["areas"]:
+        anillo = recortar_poligono(a["anillo"], r)
+        if anillo:
+            areas.append(dict(a, anillo=anillo))
+    return {
+        # Edificios: se quedan solo los que tienen el centro dentro (no se cortan a la mitad).
+        "edificios": [b for b in geo["edificios"] if _dentro(centro(b["anillo"]), r)],
+        "vias": vias,
+        "areas": areas,
+        "puntos": [p for p in geo["puntos"] if _dentro(p["pos"], r)],
+    }
 
 
 def cargar(ruta=None):

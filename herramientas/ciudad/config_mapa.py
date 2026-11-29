@@ -66,3 +66,22 @@ ANCHO_VIA = {
 # Tamaño (metros) de cada "trozo" de ciudad. Cada trozo se vuelve un objeto
 # en Blender y una malla en Unreal, así Unreal solo dibuja lo que está cerca.
 TAMANO_TROZO = 200.0
+
+# Aceras: franja elevada a cada lado de las calles de carros.
+ANCHO_ACERA = 2.0       # metros (las de San José centro son angostas)
+ALTO_CORDON = 0.15      # metros de alto del cordón (el personaje lo sube sin saltar)
+# En las esquinas la acera se corta para dejar libre el cruce.
+# Distancia (metros) desde el centro de la intersección donde no se pone acera.
+HUECO_ESQUINA = 9.0
+
+# Colores de las fachadas (R, G, B de 0 a 1). Cada edificio recibe uno al azar
+# (siempre el mismo). En Unreal cada color es un material aparte: M_Fachada_1, 2...
+COLORES_FACHADA = [
+    (0.86, 0.82, 0.72),  # crema
+    (0.93, 0.80, 0.55),  # amarillo pastel
+    (0.85, 0.62, 0.52),  # salmón / terracota claro
+    (0.62, 0.74, 0.80),  # celeste
+    (0.80, 0.80, 0.78),  # gris claro / repello
+    (0.70, 0.84, 0.70),  # verde menta
+]
+COLOR_TECHO = (0.35, 0.33, 0.32)  # zinc / concreto oscuro

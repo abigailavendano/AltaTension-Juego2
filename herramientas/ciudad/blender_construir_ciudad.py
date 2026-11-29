@@ -13,13 +13,17 @@ Genera:
     datos/sanjose_lugares.csv    lugares con nombre (para colocar misiones, etc.)
 
 Cada objeto se llama <Capa>_<fila>_<columna> (p. ej. Edificios_3_-2) y
-contiene un trozo de 200 m x 200 m. Capas: Edificios, Calles, Aceras/peatonal,
-Zacate, Agua, Arboles, Canchas, Suelo.
+contiene un trozo de 200 m x 200 m.
+
+Materiales (en Unreal se reemplazan por texturas de verdad, ver
+importar_en_unreal.py): M_Fachada_1..N y M_Techo en los edificios, M_Calles,
+M_Acera, M_Peatonal, M_Suelo, M_Zacate, M_Arboles, M_Canchas, M_Agua, M_Rio, M_Tren.
 """
 import csv
 import math
 import os
 import sys
+import zlib
 
 import bmesh
 import bpy
@@ -30,7 +34,7 @@ except NameError:
     CARPETA = ""
 if not os.path.exists(os.path.join(CARPETA, "config_mapa.py")):
     # Corriendo desde el editor de texto de Blender: pon aquí la ruta a mano.
-    CARPETA = r"C:\ruta\a\AltaTension-Juego2\herramientas\ciudad"
+    CARPETA = r"C:\Juegos\AltaTension\herramientas\ciudad"
 sys.path.insert(0, CARPETA)
 
 import config_mapa as cfg  # noqa: E402
@@ -41,22 +45,42 @@ ESCALA_UV = 1.0 / 3.0  # una repetición de textura cada 3 m (más o menos un pi
 
 # Alturas para que las capas planas no parpadeen entre sí (z-fighting).
 Z_SUELO, Z_ZACATE, Z_CALLE, Z_PEATONAL = 0.0, 0.03, 0.06, 0.09
+Z_ACERA = Z_CALLE + cfg.ALTO_CORDON
 
 VIAS_PEATONALES = {"pedestrian", "footway", "steps", "cycleway", "living_street"}
+# Vías que llevan acera a los lados.
+VIAS_CON_ACERA = {"primary", "secondary", "tertiary", "unclassified", "residential", "trunk"}
 
-# Colores de vista previa (en Unreal se reemplazan por materiales de verdad).
+N_FACHADAS = len(cfg.COLORES_FACHADA)
+
+# Material de cada capa (nombre sin "M_") y su color de vista previa.
 COLORES = {
-    "Edificios": (0.75, 0.72, 0.68, 1),
-    "Calles": (0.12, 0.12, 0.13, 1),
-    "Peatonal": (0.55, 0.50, 0.45, 1),
-    "Zacate": (0.20, 0.45, 0.15, 1),
-    "Arboles": (0.10, 0.30, 0.10, 1),
-    "Canchas": (0.25, 0.55, 0.30, 1),
-    "Agua": (0.10, 0.30, 0.50, 1),
-    "Rio": (0.15, 0.35, 0.40, 1),
-    "Tren": (0.35, 0.25, 0.20, 1),
-    "Suelo": (0.40, 0.38, 0.35, 1),
+    "Calles": (0.12, 0.12, 0.13),
+    "Acera": (0.62, 0.60, 0.57),
+    "Peatonal": (0.55, 0.50, 0.45),
+    "Zacate": (0.20, 0.45, 0.15),
+    "Arboles": (0.10, 0.30, 0.10),
+    "Canchas": (0.25, 0.55, 0.30),
+    "Agua": (0.10, 0.30, 0.50),
+    "Rio": (0.15, 0.35, 0.40),
+    "Tren": (0.35, 0.25, 0.20),
+    "Suelo": (0.45, 0.43, 0.40),
+    "Techo": cfg.COLOR_TECHO,
 }
+for _i, _c in enumerate(cfg.COLORES_FACHADA):
+    COLORES[f"Fachada_{_i + 1}"] = _c
+
+
+def materiales_de_capa(capa):
+    """Lista ordenada de materiales de una capa; el índice es el material_index de las caras."""
+    if capa == "Edificios":
+        return [f"Fachada_{i + 1}" for i in range(N_FACHADAS)] + ["Techo"]
+    if capa == "Aceras":
+        return ["Acera"]
+    return [capa]
+
+
+INDICE_TECHO = N_FACHADAS
 
 
 # ---------------------------------------------------------------- utilidades
@@ -84,6 +108,7 @@ def poner_uvs(bm, caras):
     """UV tipo caja: techos/suelos usan X-Y, paredes usan (largo de la pared, altura)."""
     uv = bm.loops.layers.uv.active
     for cara in caras:
+        cara.normal_update()
         n = cara.normal
         if abs(n.z) > 0.7:
             for loop in cara.loops:
@@ -106,11 +131,10 @@ def poligono_plano(bm, anillo, z):
     cara.normal_update()
     if cara.normal.z < 0:
         cara.normal_flip()
-    caras = bmesh.ops.triangulate(bm, faces=[cara], quad_method="BEAUTY", ngon_method="BEAUTY")["faces"]
-    return caras
+    return bmesh.ops.triangulate(bm, faces=[cara], quad_method="BEAUTY", ngon_method="BEAUTY")["faces"]
 
 
-def extruir_edificio(bm, anillo, base, altura):
+def extruir_edificio(bm, anillo, base, altura, indice_fachada):
     if altura - base < 1.0:
         return
     try:
@@ -133,29 +157,50 @@ def extruir_edificio(bm, anillo, base, altura):
     techo = [f for f in caras if len(f.verts) > 4 and all(v in nuevos for v in f.verts)]
     if techo:
         bmesh.ops.triangulate(bm, faces=techo, quad_method="BEAUTY", ngon_method="BEAUTY")
-    # Volver a juntar las caras (el triangulado crea caras nuevas) y darles UV.
-    poner_uvs(bm, list({f for v in nuevos for f in v.link_faces}))
+
+    # Volver a juntar las caras (el triangulado crea caras nuevas), material y UV.
+    caras = list({f for v in nuevos for f in v.link_faces})
+    for f in caras:
+        f.normal_update()
+        f.material_index = INDICE_TECHO if f.normal.z > 0.7 else indice_fachada
+    poner_uvs(bm, caras)
 
 
-def cinta(bm, linea, ancho, z):
-    """Calle como una tira de cuadros a lo largo de la línea, con uniones en las esquinas."""
-    mitad = ancho / 2.0
+def normales_linea(linea):
+    """Normal (a la izquierda) en cada punto, promediando los segmentos vecinos."""
     n = len(linea)
-    izq, der = [], []
+    res = []
     for i in range(n):
-        # Dirección promedio de los dos segmentos que tocan el punto.
         x0, y0 = linea[max(i - 1, 0)]
         x1, y1 = linea[min(i + 1, n - 1)]
         dx, dy = x1 - x0, y1 - y0
         largo = math.hypot(dx, dy)
-        if largo < 1e-6:
-            continue
-        px, py = -dy / largo, dx / largo
-        x, y = linea[i]
-        izq.append(bm.verts.new((x + px * mitad, y + py * mitad, z)))
-        der.append(bm.verts.new((x - px * mitad, y - py * mitad, z)))
+        res.append((-dy / largo, dx / largo) if largo > 1e-6 else None)
+    return res
+
+
+def desplazar(linea, normales, d):
+    return [(x + nx * d, y + ny * d) for (x, y), (nx, ny) in zip(linea, normales)]
+
+
+def limpiar_linea(linea):
+    limpia = [linea[0]]
+    for p in linea[1:]:
+        if math.hypot(p[0] - limpia[-1][0], p[1] - limpia[-1][1]) > 0.05:
+            limpia.append(p)
+    return limpia
+
+
+def cinta(bm, linea, ancho, z):
+    """Calle como una tira de cuadros a lo largo de la línea."""
+    linea = limpiar_linea(linea)
+    if len(linea) < 2:
+        return []
+    normales = normales_linea(linea)
+    izq = [bm.verts.new((x, y, z)) for x, y in desplazar(linea, normales, ancho / 2.0)]
+    der = [bm.verts.new((x, y, z)) for x, y in desplazar(linea, normales, -ancho / 2.0)]
     caras = []
-    for i in range(len(izq) - 1):
+    for i in range(len(linea) - 1):
         try:
             caras.append(bm.faces.new((der[i], der[i + 1], izq[i + 1], izq[i])))
         except ValueError:
@@ -163,14 +208,111 @@ def cinta(bm, linea, ancho, z):
     return caras
 
 
-def material(nombre, color):
+def acera(bm, linea, d_interno, ancho, z_calle, z_acera):
+    """Acera a un lado de la calle: cordón (pared hacia la calle), tope y pared exterior.
+
+    d_interno > 0 = lado izquierdo de la línea, < 0 = lado derecho.
+    """
+    linea = limpiar_linea(linea)
+    if len(linea) < 2:
+        return []
+    signo = 1.0 if d_interno > 0 else -1.0
+    normales = normales_linea(linea)
+    interna = desplazar(linea, normales, d_interno)
+    externa = desplazar(linea, normales, d_interno + signo * ancho)
+
+    ib = [bm.verts.new((x, y, z_calle)) for x, y in interna]   # borde cordón abajo
+    it = [bm.verts.new((x, y, z_acera)) for x, y in interna]   # borde cordón arriba
+    et = [bm.verts.new((x, y, z_acera)) for x, y in externa]   # borde externo arriba
+    eb = [bm.verts.new((x, y, 0.0)) for x, y in externa]       # borde externo abajo
+
+    caras = []
+    for i in range(len(linea) - 1):
+        # (lista de vértices, dirección hacia donde debe mirar la cara)
+        nx, ny = normales[i]
+        afuera = (nx * signo, ny * signo, 0.0)
+        for quad, mira in (
+            ((ib[i], ib[i + 1], it[i + 1], it[i]), (-afuera[0], -afuera[1], 0.0)),  # cordón, mira a la calle
+            ((it[i], it[i + 1], et[i + 1], et[i]), (0.0, 0.0, 1.0)),                # tope
+            ((et[i], et[i + 1], eb[i + 1], eb[i]), afuera),                          # pared exterior
+        ):
+            try:
+                f = bm.faces.new(quad)
+            except ValueError:
+                continue
+            f.normal_update()
+            if f.normal.x * mira[0] + f.normal.y * mira[1] + f.normal.z * mira[2] < 0:
+                f.normal_flip()
+            caras.append(f)
+    return caras
+
+
+class Esquinas:
+    """Puntos donde se cruzan calles, para dejar libre la acera en las esquinas."""
+
+    def __init__(self, vias, radio):
+        self.radio = radio
+        self.celda = radio
+        dueños = {}
+        for v in vias:
+            for x, y in v["linea"]:
+                clave = (round(x * 2) / 2, round(y * 2) / 2)  # mismo nodo de OSM = misma posición
+                dueños.setdefault(clave, set()).add(v["id"])
+        self.grilla = {}
+        for (x, y), ids in dueños.items():
+            if len(ids) >= 2:
+                self.grilla.setdefault((math.floor(x / self.celda), math.floor(y / self.celda)), []).append((x, y))
+
+    def cerca(self, x, y):
+        cx, cy = math.floor(x / self.celda), math.floor(y / self.celda)
+        r2 = self.radio * self.radio
+        for i in (cx - 1, cx, cx + 1):
+            for j in (cy - 1, cy, cy + 1):
+                for px, py in self.grilla.get((i, j), ()):
+                    if (px - x) ** 2 + (py - y) ** 2 < r2:
+                        return True
+        return False
+
+
+def tramos_sin_esquinas(linea, esquinas, paso=2.0):
+    """Divide la línea en tramos que no pasan cerca de una esquina.
+
+    Se revisa cada `paso` metros, pero solo se guardan los vértices originales
+    y los cortes, para no llenar la malla de triángulos innecesarios.
+    """
+    tramos, actual = [], []
+    for a, b in zip(linea, linea[1:]):
+        largo = math.hypot(b[0] - a[0], b[1] - a[1])
+        n = max(1, int(largo / paso))
+        for k in range(n + 1):
+            if k == 0 and actual:
+                continue  # el punto a ya se revisó como final del segmento anterior
+            t = k / n
+            p = (a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t)
+            original = k in (0, n)
+            if esquinas.cerca(*p):
+                if len(actual) >= 2:
+                    tramos.append(actual)
+                actual = []
+            else:
+                if len(actual) >= 2 and not original and not actual[-1][1]:
+                    actual[-1] = (p, False)  # reemplaza el punto intermedio anterior
+                else:
+                    actual.append((p, original))
+    if len(actual) >= 2:
+        tramos.append(actual)
+    return [[p for p, _ in t] for t in tramos]
+
+
+def material(nombre):
+    color = COLORES.get(nombre, (0.5, 0.5, 0.5)) + (1.0,)
     mat = bpy.data.materials.get("M_" + nombre) or bpy.data.materials.new("M_" + nombre)
     mat.diffuse_color = color
     mat.use_nodes = True
     bsdf = mat.node_tree.nodes.get("Principled BSDF")
     if bsdf:
         bsdf.inputs["Base Color"].default_value = color
-        bsdf.inputs["Roughness"].default_value = 0.8
+        bsdf.inputs["Roughness"].default_value = 0.85
     return mat
 
 
@@ -184,7 +326,8 @@ def construir():
     print(f'Edificios: {len(geo["edificios"])}')
     for b in geo["edificios"]:
         x, y = b["anillo"][0]
-        extruir_edificio(capas.get("Edificios", x, y), b["anillo"], b["base"], b["altura"])
+        fachada = zlib.crc32(str(b["id"]).encode()) % N_FACHADAS
+        extruir_edificio(capas.get("Edificios", x, y), b["anillo"], b["base"], b["altura"], fachada)
 
     print(f'Vías: {len(geo["vias"])}')
     for v in geo["vias"]:
@@ -196,15 +339,19 @@ def construir():
             capa, z = "Peatonal", Z_PEATONAL
         else:
             capa, z = "Calles", Z_CALLE
-        # Se parte la línea por trozos para que cada pedazo caiga en su trozo.
-        linea = v["linea"]
-        inicio = 0
-        for i in range(1, len(linea)):
-            if trozo_de(*linea[i]) != trozo_de(*linea[inicio]) or i == len(linea) - 1:
-                tramo = linea[inicio:i + 1]
-                bm = capas.get(capa, *tramo[0])
-                poner_uvs(bm, cinta(bm, tramo, v["ancho"], z))
-                inicio = i
+        for tramo in partir_por_trozos(v["linea"]):
+            bm = capas.get(capa, *tramo[0])
+            poner_uvs(bm, cinta(bm, tramo, v["ancho"], z))
+
+    print("Aceras...")
+    vias_carro = [v for v in geo["vias"] if v["tipo"] in VIAS_CON_ACERA]
+    esquinas = Esquinas([v for v in geo["vias"] if v["tipo"] not in ("rio", "tren")], cfg.HUECO_ESQUINA)
+    for v in vias_carro:
+        for tramo in tramos_sin_esquinas(v["linea"], esquinas):
+            for pedazo in partir_por_trozos(tramo):
+                bm = capas.get("Aceras", *pedazo[0])
+                for lado in (1.0, -1.0):
+                    poner_uvs(bm, acera(bm, pedazo, lado * v["ancho"] / 2.0, cfg.ANCHO_ACERA, Z_CALLE, Z_ACERA))
 
     print(f'Áreas: {len(geo["areas"])}')
     nombres_capa = {"zacate": "Zacate", "arboles": "Arboles", "cancha": "Canchas", "agua": "Agua"}
@@ -213,21 +360,32 @@ def construir():
         bm = capas.get(nombres_capa[a["clase"]], x, y)
         poner_uvs(bm, poligono_plano(bm, a["anillo"], Z_ZACATE))
 
-    # Suelo: un cuadro por trozo que cubre toda la zona.
-    sx, sy = osm.a_metros(cfg.ZONA["sur"], cfg.ZONA["oeste"])
-    nx, ny = osm.a_metros(cfg.ZONA["norte"], cfg.ZONA["este"])
+    # Suelo: un cuadro por trozo, recortado al borde del área.
+    xmin, ymin, xmax, ymax = osm.rectangulo_zona()
     t = cfg.TAMANO_TROZO
-    fila = math.floor(sy / t)
-    while fila * t < ny:
-        col = math.floor(sx / t)
-        while col * t < nx:
-            x0, y0 = col * t, fila * t
-            bm = capas.get("Suelo", x0 + 1, y0 + 1)
-            poner_uvs(bm, poligono_plano(bm, [(x0, y0), (x0 + t, y0), (x0 + t, y0 + t), (x0, y0 + t)], Z_SUELO))
+    fila = math.floor(ymin / t)
+    while fila * t < ymax:
+        col = math.floor(xmin / t)
+        while col * t < xmax:
+            x0, y0 = max(col * t, xmin), max(fila * t, ymin)
+            x1, y1 = min((col + 1) * t, xmax), min((fila + 1) * t, ymax)
+            bm = capas.get("Suelo", (x0 + x1) / 2, (y0 + y1) / 2)
+            poner_uvs(bm, poligono_plano(bm, [(x0, y0), (x1, y0), (x1, y1), (x0, y1)], Z_SUELO))
             col += 1
         fila += 1
 
     return geo, capas
+
+
+def partir_por_trozos(linea):
+    """Parte una línea donde cambia de trozo, para que cada pedazo caiga en su objeto."""
+    pedazos = []
+    inicio = 0
+    for i in range(1, len(linea)):
+        if trozo_de(*linea[i]) != trozo_de(*linea[inicio]) or i == len(linea) - 1:
+            pedazos.append(linea[inicio:i + 1])
+            inicio = i
+    return pedazos
 
 
 def crear_objetos(capas):
@@ -247,13 +405,23 @@ def crear_objetos(capas):
         malla = bpy.data.meshes.new(nombre)
         bm.to_mesh(malla)
         bm.free()
-        malla.materials.append(material(capa, COLORES.get(capa, (0.5, 0.5, 0.5, 1))))
+        for nombre_mat in materiales_de_capa(capa):
+            malla.materials.append(material(nombre_mat))
 
         if capa not in colecciones:
             colecciones[capa] = bpy.data.collections.new(capa)
             escena.collection.children.link(colecciones[capa])
         obj = bpy.data.objects.new(nombre, malla)
         colecciones[capa].objects.link(obj)
+
+    # Que la vista de Blender alcance a ver toda la ciudad al abrir el .blend
+    for pantalla in bpy.data.screens:
+        for area in pantalla.areas:
+            if area.type == "VIEW_3D":
+                for espacio in area.spaces:
+                    if espacio.type == "VIEW_3D":
+                        espacio.clip_start = 1.0
+                        espacio.clip_end = 10000.0
     print(f"Objetos creados: {len(bpy.data.objects)}")
 
 
@@ -268,9 +436,7 @@ def guardar_lugares(geo):
             w.writerow([p["nombre"], p["tipo"], round(x, 2), round(y, 2), round(y * 100), round(x * 100)])
         for b in geo["edificios"]:
             if b["nombre"]:
-                xs = [q[0] for q in b["anillo"]]
-                ys = [q[1] for q in b["anillo"]]
-                x, y = sum(xs) / len(xs), sum(ys) / len(ys)
+                x, y = osm.centro(b["anillo"])
                 w.writerow([b["nombre"], "edificio:" + b["tipo"], round(x, 2), round(y, 2), round(y * 100), round(x * 100)])
     print("Lugares guardados en", ruta)
 

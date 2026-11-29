@@ -48,9 +48,21 @@ Genera en `herramientas/ciudad/datos/`:
 | `sanjose_ciudad.fbx` | Importar en Unreal |
 | `sanjose_lugares.csv` | Lugares con nombre (Teatro Nacional, Mercado Central…) con coordenadas en metros y en unidades de Unreal |
 
-La ciudad sale partida en trozos de 200 m × 200 m (`Edificios_0_1`, `Calles_0_1`…), así Unreal solo dibuja lo que está cerca. Las capas son Edificios, Calles, Peatonal (bulevares como la Avenida Central), Zacate, Árboles, Canchas, Agua, Río, Tren y Suelo. Todo trae UV para poner texturas después.
+La ciudad sale partida en trozos de 200 m × 200 m (`Edificios_0_1`, `Calles_0_1`…), así Unreal solo dibuja lo que está cerca. Las capas son Edificios (paredes de 6 colores y techos aparte), Calles, Aceras (con cordón de 15 cm, cortadas en las esquinas), Peatonal (bulevares como la Avenida Central), Zacate, Árboles, Canchas, Agua, Río, Tren y Suelo. Todo viene recortado al área del mapa y trae UV para poner texturas.
 
-### Paso 3: meterlo en Unreal
+### Paso 3 (automático): meterlo en Unreal con el script
+Una sola vez: en Unreal ve a **Editar > Plugins**, busca **Python Editor Script Plugin**, actívalo y reinicia el editor.
+
+Cada vez que regeneres la ciudad:
+1. Abre tu nivel (por ejemplo `SanJose`).
+2. **Herramientas > Ejecutar script de Python...** y elige `herramientas/ciudad/importar_en_unreal.py`.
+3. Espera. El script quita la ciudad vieja, importa la nueva, le pone colisión exacta, la coloca en (0,0,0) y guarda.
+
+**Tus materiales:** crea la carpeta `Content/Materiales` y pon ahí materiales con estos nombres exactos. El script los asigna solo y nunca los borra:
+`M_Calles`, `M_Acera`, `M_Peatonal`, `M_Suelo`, `M_Zacate`, `M_Arboles`, `M_Canchas`, `M_Agua`, `M_Rio`, `M_Tren`, `M_Techo`, `M_Fachada_1` … `M_Fachada_6`.
+Si un material no existe, la pieza queda con el color simple que viene de Blender.
+
+### Paso 3 (a mano, si el script falla)
 1. Abre el proyecto: doble clic en `AltaTension.uproject` (ver "Compilar el proyecto" abajo). Si te pregunta por la versión del motor, elige la tuya.
 2. Crea un nivel nuevo: **File > New Level > Basic**.
 3. En el Content Browser crea la carpeta `Ciudad`, arrastra `sanjose_ciudad.fbx` y en la ventana de importación:
