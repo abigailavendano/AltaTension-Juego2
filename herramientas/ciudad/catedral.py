@@ -127,6 +127,8 @@ class Pieza:
         self.bm.to_mesh(malla)
         self.bm.free()
         malla.materials.append(material(self.material))
+        for poligono in malla.polygons:
+            poligono.material_index = 0
         obj = bpy.data.objects.new(nombre, malla)
         obj.location = (ubicacion[0], ubicacion[1], 0.0)
         obj.rotation_euler = (0.0, 0.0, angulo)
@@ -208,7 +210,7 @@ def rectangulo_minimo(puntos):
 
 # ------------------------------------------------------------------ catedral
 
-def construir(W, L):
+def construir(W, L, planta=None):
     P = PROPORCIONES
     piezas = {k: Pieza(k) for k in COLORES}
     pie, corn, cup, mad, vano, rel, met, tec = (piezas[k] for k in
@@ -259,8 +261,13 @@ def construir(W, L):
         corn.cilindro(x_col, y, z + 0.25, z + 0.85, 0.35, lados=10, r_arriba=0.25)
         corn.cilindro(x_col, y, z + 0.85, z + 1.0, 0.12, lados=8)
 
-    # Nave: muros hasta arriba del entablamento y techo a dos aguas
-    pie.caja(x_muro, L, -mitad, mitad, 0, z_sup)
+    # Cuerpo de la iglesia: la planta real de OSM (detrás del pórtico) hasta arriba
+    # del entablamento, y el techo a dos aguas sobre la nave central.
+    cuerpo = osm.recortar_poligono(planta, (x_muro, -1e5, 1e5, 1e5)) if planta else None
+    if cuerpo:
+        bc.extruir_edificio(pie.bm, cuerpo, 0.0, z_sup, 0)
+    else:
+        pie.caja(x_muro, L, -mitad, mitad, 0, z_sup)
     subida = P["subida_techo"] * W
     tec.perfil([(-mitad - 0.4, z_sup), (mitad + 0.4, z_sup), (0.0, z_sup + subida)], x_muro + 2.0, L + 0.4)
 
@@ -395,6 +402,38 @@ def main():
     frente, hacia_adentro = (frente_a, (-eje[0], -eje[1])) if da < db else (frente_b, eje)
     angulo = math.atan2(hacia_adentro[1], hacia_adentro[0])
 
+    # Planta en coordenadas de la iglesia: x hacia adentro desde el frente, y a lo ancho.
+    dx, dy = hacia_adentro
+    nx, ny = -dy, dx
+    planta = []
+    for b in propios:
+        anillo = [((x - cx - frente[0]) * dx + (y - cy - frente[1]) * dy,
+                   (x - cx - frente[0]) * nx + (y - cy - frente[1]) * ny) for x, y in b["anillo"]]
+        planta.append(anillo)
+    principal_local = max(planta, key=lambda a: abs(osm.area_con_signo(a)))
+
+    # Ancho de la FACHADA: se mide cortando la planta cerca del frente (no en la parte más ancha,
+    # que puede ser el crucero o las capillas de los lados).
+    anchos = []
+    for xs in (2.0, 4.0, 6.0):
+        cortes = []
+        for i in range(len(principal_local)):
+            (x1, y1), (x2, y2) = principal_local[i], principal_local[(i + 1) % len(principal_local)]
+            if (x1 - xs) * (x2 - xs) < 0:
+                cortes.append(y1 + (xs - x1) / (x2 - x1) * (y2 - y1))
+        if len(cortes) >= 2:
+            anchos.append((max(cortes) - min(cortes), (max(cortes) + min(cortes)) / 2))
+    if anchos:
+        ancho_fachada, centro_y = min(anchos)
+    else:
+        ancho_fachada, centro_y = ancho, 0.0
+    if ancho_fachada < 12:  # algo raro en la planta: se usa el rectángulo completo
+        ancho_fachada, centro_y = ancho, 0.0
+    print(f"Ancho de la fachada (medido en el frente): {ancho_fachada:.1f} m")
+    # Se corre el origen al centro de la fachada.
+    frente = (frente[0] + nx * centro_y, frente[1] + ny * centro_y)
+    principal_local = [(x, y - centro_y) for x, y in principal_local]
+
     # Quita lo construido antes (para poder correrlo varias veces) y oculta los bloques de OSM.
     col = bpy.data.collections.get("Edificio")
     for obj in list(col.objects):
@@ -409,7 +448,7 @@ def main():
             obj.display_type = "WIRE"
             obj.hide_select = True
 
-    piezas = construir(ancho, largo)
+    piezas = construir(ancho_fachada, largo, principal_local)
     for nombre_pieza, pieza in piezas.items():
         if len(pieza.bm.faces):
             pieza.objeto(f"Catedral_{nombre_pieza}", col, frente, angulo)
@@ -417,7 +456,7 @@ def main():
             pieza.bm.free()
 
     bpy.ops.wm.save_mainfile()
-    print(f"\nCatedral construida y guardada ({ancho:.1f} m de fachada).")
+    print(f"\nCatedral construida y guardada ({ancho_fachada:.1f} m de fachada, {largo:.1f} m de largo).")
     print("Ábrela en Blender para verla. Los bloques de OSM quedaron como alambre en 'Referencia_OSM'.\n")
 
 
