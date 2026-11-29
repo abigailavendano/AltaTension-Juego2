@@ -59,7 +59,7 @@ Cada vez que regeneres la ciudad:
 3. Espera. El script quita la ciudad vieja, importa la nueva, le pone colisión exacta, la coloca en (0,0,0) y guarda.
 
 **Tus materiales:** crea la carpeta `Content/Materiales` y pon ahí materiales con estos nombres exactos. El script los asigna solo y nunca los borra:
-`M_Calles`, `M_Acera`, `M_Peatonal`, `M_Suelo`, `M_Zacate`, `M_Arboles`, `M_Canchas`, `M_Agua`, `M_Rio`, `M_Tren`, `M_Techo`, `M_Fachada_1` … `M_Fachada_6`.
+`M_Calles`, `M_Acera`, `M_Cordon`, `M_Peatonal`, `M_Suelo`, `M_Zacate`, `M_Arboles`, `M_Canchas`, `M_Agua`, `M_Rio`, `M_Tren`, `M_Techo`, `M_Fachada_1` … `M_Fachada_6`.
 Si un material no existe, la pieza queda con el color simple que viene de Blender.
 
 ### Paso 3 (a mano, si el script falla)

@@ -17,7 +17,7 @@ contiene un trozo de 200 m x 200 m.
 
 Materiales (en Unreal se reemplazan por texturas de verdad, ver
 importar_en_unreal.py): M_Fachada_1..N y M_Techo en los edificios, M_Calles,
-M_Acera, M_Peatonal, M_Suelo, M_Zacate, M_Arboles, M_Canchas, M_Agua, M_Rio, M_Tren.
+M_Acera, M_Cordon, M_Peatonal, M_Suelo, M_Zacate, M_Arboles, M_Canchas, M_Agua, M_Rio, M_Tren.
 """
 import csv
 import math
@@ -57,6 +57,7 @@ N_FACHADAS = len(cfg.COLORES_FACHADA)
 COLORES = {
     "Calles": (0.12, 0.12, 0.13),
     "Acera": (0.62, 0.60, 0.57),
+    "Cordon": (0.92, 0.76, 0.10),  # cordón pintado de amarillo, como en el centro de San José
     "Peatonal": (0.55, 0.50, 0.45),
     "Zacate": (0.20, 0.45, 0.15),
     "Arboles": (0.10, 0.30, 0.10),
@@ -76,7 +77,7 @@ def materiales_de_capa(capa):
     if capa == "Edificios":
         return [f"Fachada_{i + 1}" for i in range(N_FACHADAS)] + ["Techo"]
     if capa == "Aceras":
-        return ["Acera"]
+        return ["Acera", "Cordon"]
     return [capa]
 
 
@@ -231,10 +232,10 @@ def acera(bm, linea, d_interno, ancho, z_calle, z_acera):
         # (lista de vértices, dirección hacia donde debe mirar la cara)
         nx, ny = normales[i]
         afuera = (nx * signo, ny * signo, 0.0)
-        for quad, mira in (
-            ((ib[i], ib[i + 1], it[i + 1], it[i]), (-afuera[0], -afuera[1], 0.0)),  # cordón, mira a la calle
-            ((it[i], it[i + 1], et[i + 1], et[i]), (0.0, 0.0, 1.0)),                # tope
-            ((et[i], et[i + 1], eb[i + 1], eb[i]), afuera),                          # pared exterior
+        for quad, mira, mat in (
+            ((ib[i], ib[i + 1], it[i + 1], it[i]), (-afuera[0], -afuera[1], 0.0), 1),  # cordón, mira a la calle
+            ((it[i], it[i + 1], et[i + 1], et[i]), (0.0, 0.0, 1.0), 0),                # tope
+            ((et[i], et[i + 1], eb[i + 1], eb[i]), afuera, 0),                          # pared exterior
         ):
             try:
                 f = bm.faces.new(quad)
@@ -243,6 +244,7 @@ def acera(bm, linea, d_interno, ancho, z_calle, z_acera):
             f.normal_update()
             if f.normal.x * mira[0] + f.normal.y * mira[1] + f.normal.z * mira[2] < 0:
                 f.normal_flip()
+            f.material_index = mat
             caras.append(f)
     return caras
 

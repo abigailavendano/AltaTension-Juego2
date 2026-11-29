@@ -4,7 +4,7 @@ Se corre DENTRO de Unreal:  Herramientas > Ejecutar script de Python...
 
 Busca en /Game/Materiales materiales con estos nombres exactos y se los pone a
 las piezas de /Game/CiudadGenerada que usan ese espacio de material:
-  M_Calles, M_Acera, M_Peatonal, M_Suelo, M_Zacate, M_Arboles, M_Canchas,
+  M_Calles, M_Acera, M_Cordon, M_Peatonal, M_Suelo, M_Zacate, M_Arboles, M_Canchas,
   M_Agua, M_Rio, M_Tren, M_Techo, M_Fachada_1 ... M_Fachada_6
 Sirven materiales normales o "instancias de material" (MI) de Fab/Megascans,
 siempre que les cambies el nombre al de la lista.
