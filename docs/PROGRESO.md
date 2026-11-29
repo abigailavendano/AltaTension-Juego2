@@ -24,3 +24,8 @@ En cada sesión hay que escribir en Cmd: `scalability 0` y `r.Streaming.PoolSize
 - Fab/Quixel: licencia Personal gratis.
 - Google 3D Tiles: solo como referencia visual, nunca dentro del juego. Los modelos del juego se hacen a mano, con OpenStreetMap y fotos propias.
 - Rótulos: usar marcas inventadas, no logos reales.
+
+## Sesión 2: primer edificio real (Catedral Metropolitana)
+- `edificio_propio.py` (preparar/exportar) y `EDIFICIOS_PROPIOS` para quitar cajas de la ciudad.
+- `catedral.py` construye la Catedral con la planta de OSM y proporciones del frente: pórtico de 8 columnas, entablamento con frontón, urnas, 2 torres con cúpula verde, cuerpo central con reloj y frontón curvo, puertas con arco, techo de la nave y reja.
+- Las proporciones están en `PROPORCIONES` (arriba del script) para afinarlas comparando con fotos.
