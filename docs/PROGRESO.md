@@ -1,0 +1,26 @@
+# Progreso
+
+## Sesión 1 (28/11/2026): el mapa
+Hecho:
+- Herramientas instaladas: Python 3.15, Blender 5.3, Unreal Engine 5.8.4 (con plantillas) y driver NVIDIA 582.78.
+- San José centro descargado de OpenStreetMap: 4365 edificios y 1235 calles.
+- Ciudad construida en Blender e importada en Unreal (proyecto `C:\Juegos\SanJoseMapa`, nivel `SanJose`) con colisión exacta. El personaje camina por la ciudad.
+- Plugin de Python activado en Unreal. `importar_en_unreal.py` funcionó: 720 piezas importadas y colocadas.
+- Primer material propio: `M_Calles` (Quixel "Asphalt Fresh", calidad Medium), aplicado con `aplicar_materiales.py`.
+- Generador mejorado: aceras con cordón amarillo, fachadas de 6 colores con ventanas por piso, techos de zinc y recorte al área.
+
+Ajustes por la tarjeta GT 1030 (2 GB): proyecto en calidad Scalable, sin Lumen, sin Virtual Shadow Maps, sin Distance Fields, sin Nanite y con las nubes ocultas.
+En cada sesión hay que escribir en Cmd: `scalability 0` y `r.Streaming.PoolSize 400`.
+
+## Pendiente para la próxima sesión
+1. Bajar el ZIP nuevo, copiar la carpeta `herramientas` y volver a correr el comando de Blender (cambiaron las UV de las paredes y entró el cordón amarillo).
+2. En Unreal: arrastrar las 7 imágenes de `herramientas/texturas/salida` a `Materiales`. En cada una: clic derecho > Crear material, y renombrar a `M_Fachada_1` … `M_Fachada_6` y `M_Techo`.
+3. Correr `importar_en_unreal.py`.
+4. **Primer edificio real**: elegir cuál (Edificio Metálico, Catedral...), tomarle fotos de frente y modelarlo en Blender con fotos como textura. Hay que agregar al generador una lista de edificios excluidos para quitar su caja.
+5. Más adelante: aceras y adoquines (Quixel concrete / paving), detalles ticos (postes verdes de semáforo, bolardos amarillos, faroles, aleros, rótulos inventados) y relieve.
+
+## Notas sobre licencias
+- OpenStreetMap: dar crédito "© OpenStreetMap contributors".
+- Fab/Quixel: licencia Personal gratis.
+- Google 3D Tiles: solo como referencia visual, nunca dentro del juego. Los modelos del juego se hacen a mano, con OpenStreetMap y fotos propias.
+- Rótulos: usar marcas inventadas, no logos reales.
