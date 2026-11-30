@@ -90,7 +90,7 @@ COLOR_TECHO = (0.35, 0.33, 0.32)  # zinc / concreto oscuro
 # su caja no choque con el modelo propio. Se ponen por nombre (como aparece en
 # OpenStreetMap; basta una parte, sin importar mayúsculas ni tildes) o por id de OSM.
 # Ejemplo: EDIFICIOS_PROPIOS = ["Edificio Metálico", "Catedral Metropolitana"]
-EDIFICIOS_PROPIOS = []
+EDIFICIOS_PROPIOS = ["Catedral Metropolitana"]
 
 # San José 2060: cómo creció la ciudad (ver ciudad_2060.py para todas las opciones).
 # Pon "activar": False para volver a la ciudad de hoy.
