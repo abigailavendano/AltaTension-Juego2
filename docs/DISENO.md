@@ -1,5 +1,13 @@
 # Alta Tensión: documento de diseño (borrador)
 
+## Ambientación: San José 2060
+San José centro en el año 2060, estilo cyberpunk "a la tica": **high tech, low life**, pero con vida y humor.
+- **Lo histórico se conserva** como patrimonio (Catedral, Teatro Nacional, Correos, Edificio Metálico), con toques futuristas: LED en cornisas, hologramas.
+- **La ciudad creció de forma mixta**: torres de vidrio de 16 a 55 pisos sobre podios en las avenidas principales, pisos nuevos de metal encima de casas viejas, y las calles pequeñas siguen bajas.
+- **Neón con marcas inventadas** (Soda Pura Vida 24/7, Chunche Tech, Tuanis Corp, Mae Net...). Nunca marcas reales.
+- **Ciclo de día y noche**: de día se ve la ciudad; de noche se encienden ventanas y neón.
+- Pendiente: lluvia y calles mojadas, tren elevado, drones, hologramas.
+
 ## Cómo mantenerlo original
 El juego se inspira en el **género** (mundo abierto, superpoderes, ciudad real, tercera persona), no en un juego concreto. Para no copiar:
 - **Personajes, historia, nombres, logos y estética propios.** Nada de nombres, diseños ni frases de otros juegos.

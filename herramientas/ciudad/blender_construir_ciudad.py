@@ -39,6 +39,7 @@ sys.path.insert(0, CARPETA)
 
 import config_mapa as cfg  # noqa: E402
 import osm_a_geometria as osm  # noqa: E402
+import ciudad_2060  # noqa: E402
 
 DATOS = os.path.join(CARPETA, "datos")
 ESCALA_UV = 1.0 / 3.0  # una repetición de textura cada 3 m (más o menos un piso)
@@ -70,18 +71,40 @@ COLORES = {
 }
 for _i, _c in enumerate(cfg.COLORES_FACHADA):
     COLORES[f"Fachada_{_i + 1}"] = _c
+# San José 2060 (colores de vista previa; en Unreal los pone materiales_2060.py)
+for _i, _c in enumerate([(0.22, 0.23, 0.25), (0.55, 0.56, 0.58), (0.16, 0.18, 0.17)]):
+    COLORES[f"Moderno_{_i + 1}"] = _c
+for _i, _c in enumerate([(0.10, 0.20, 0.30), (0.08, 0.25, 0.25), (0.18, 0.18, 0.24)]):
+    COLORES[f"Torre_{_i + 1}"] = _c
+for _i, _c in enumerate([(1.0, 0.25, 0.55), (0.15, 0.95, 1.0), (0.75, 0.35, 1.0), (1.0, 0.75, 0.15),
+                         (0.25, 1.0, 0.45), (0.2, 1.0, 0.6), (1.0, 0.45, 0.1), (0.95, 0.2, 0.25)]):
+    COLORES[f"Neon_{_i + 1}"] = _c
 
 
 def materiales_de_capa(capa):
     """Lista ordenada de materiales de una capa; el índice es el material_index de las caras."""
     if capa == "Edificios":
-        return [f"Fachada_{i + 1}" for i in range(N_FACHADAS)] + ["Techo"]
+        return ([f"Fachada_{i + 1}" for i in range(N_FACHADAS)] + ["Techo"]
+                + [f"Moderno_{i + 1}" for i in range(ciudad_2060.N_MODERNO)]
+                + [f"Torre_{i + 1}" for i in range(ciudad_2060.N_TORRE)])
+    if capa == "Rotulos":
+        return [f"Neon_{i + 1}" for i in range(ciudad_2060.N_NEON)]
     if capa == "Aceras":
         return ["Acera", "Cordon"]
     return [capa]
 
 
 INDICE_TECHO = N_FACHADAS
+
+
+def indice_material(material):
+    """("fachada"|"moderno"|"torre", n) -> material_index en la capa Edificios."""
+    tipo, n = material
+    if tipo == "moderno":
+        return N_FACHADAS + 1 + n
+    if tipo == "torre":
+        return N_FACHADAS + 1 + ciudad_2060.N_MODERNO + n
+    return n
 
 
 # ---------------------------------------------------------------- utilidades
@@ -167,6 +190,41 @@ def extruir_edificio(bm, anillo, base, altura, indice_fachada):
         f.normal_update()
         f.material_index = INDICE_TECHO if f.normal.z > 0.7 else indice_fachada
     poner_uvs(bm, caras)
+
+
+def poner_rotulo(bm, r):
+    """Rótulo de neón: un cuadro con la imagen completa (UV 0-1).
+    'plano' va pegado a la pared; 'bandera' sale perpendicular y se ve por los dos lados."""
+    uv = bm.loops.layers.uv.active
+    nx, ny = r["normal"]
+    z0, z1 = r["z0"], r["z0"] + r["alto"]
+
+    def cuadro(p0, p1):
+        # p0 -> p1 de izquierda a derecha visto de frente; la cara mira hacia ese observador
+        vs = [bm.verts.new((p0[0], p0[1], z0)), bm.verts.new((p1[0], p1[1], z0)),
+              bm.verts.new((p1[0], p1[1], z1)), bm.verts.new((p0[0], p0[1], z1))]
+        f = bm.faces.new(vs)
+        f.material_index = r["neon"]
+        for loop, coord in zip(f.loops, ((0, 0), (1, 0), (1, 1), (0, 1))):
+            loop[uv].uv = coord
+
+    if r["tipo"] == "plano":
+        sep = 0.15
+        a = (r["a"][0] + nx * sep, r["a"][1] + ny * sep)
+        b = (r["b"][0] + nx * sep, r["b"][1] + ny * sep)
+        cuadro(a, b)
+    else:
+        # en el primer tercio de la pared, saliendo 2.4 m hacia la calle
+        ax, ay = r["a"]
+        bx, by = r["b"]
+        mx, my = ax + (bx - ax) * 0.3, ay + (by - ay) * 0.3
+        largo = math.hypot(bx - ax, by - ay)
+        tx, ty = (bx - ax) / largo, (by - ay) / largo
+        cerca = (mx + nx * 0.3, my + ny * 0.3)
+        lejos = (mx + nx * 2.7, my + ny * 2.7)
+        g = 0.03
+        cuadro((lejos[0] + tx * g, lejos[1] + ty * g), (cerca[0] + tx * g, cerca[1] + ty * g))
+        cuadro((cerca[0] - tx * g, cerca[1] - ty * g), (lejos[0] - tx * g, lejos[1] - ty * g))
 
 
 def normales_linea(linea):
@@ -331,10 +389,15 @@ def construir():
     if geo.get("propios"):
         nombres = sorted({b["nombre"] for b in geo["propios"] if b["nombre"]})
         print(f'Quitados por ser edificios propios: {len(geo["propios"])} ({", ".join(nombres)})')
-    for b in geo["edificios"]:
-        x, y = b["anillo"][0]
-        fachada = zlib.crc32(str(b["id"]).encode()) % N_FACHADAS
-        extruir_edificio(capas.get("Edificios", x, y), b["anillo"], b["base"], b["altura"], fachada)
+    piezas, rotulos, resumen = ciudad_2060.planificar(geo)
+    print(f'San José 2060: {resumen["torres"]} torres, {resumen["ampliaciones"]} ampliaciones, '
+          f'{resumen["protegidos"]} edificios protegidos, {resumen["rotulos"]} rótulos de neón')
+    for p in piezas:
+        x, y = osm.centro(p["anillo"])
+        extruir_edificio(capas.get("Edificios", x, y), p["anillo"], p["base"], p["altura"], indice_material(p["material"]))
+    for r in rotulos:
+        x, y = r["a"]
+        poner_rotulo(capas.get("Rotulos", x, y), r)
 
     print(f'Vías: {len(geo["vias"])}')
     for v in geo["vias"]:

@@ -29,3 +29,10 @@ En cada sesión hay que escribir en Cmd: `scalability 0` y `r.Streaming.PoolSize
 - `edificio_propio.py` (preparar/exportar) y `EDIFICIOS_PROPIOS` para quitar cajas de la ciudad.
 - `catedral.py` construye la Catedral con la planta de OSM y proporciones del frente: pórtico de 8 columnas, entablamento con frontón, urnas, 2 torres con cúpula verde, cuerpo central con reloj y frontón curvo, puertas con arco, techo de la nave y reja.
 - Las proporciones están en `PROPORCIONES` (arriba del script) para afinarlas comparando con fotos.
+- La Catedral ya está en Unreal con colores (`colores_catedral.py`).
+
+## Sesión 3: San José 2060
+- `ciudad_2060.py`: torres sobre podios junto a avenidas, ampliaciones de pisos modernos y rótulos de neón (reglas en `CRECIMIENTO`, en config_mapa.py).
+- `herramientas/texturas/generar_texturas_2060.py`: fachadas modernas, torres de vidrio y 8 rótulos (imagen de día + imagen de luz).
+- `materiales_2060.py`: crea M_Base2060 (con parámetros Noche, IntensidadLuz, LuzDeDia) y sus instancias.
+- `modo_noche.py` / `modo_dia.py` (usan `hora.py`): cambian materiales, sol, cielo, niebla y posprocesado.

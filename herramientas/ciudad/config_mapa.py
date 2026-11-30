@@ -91,3 +91,15 @@ COLOR_TECHO = (0.35, 0.33, 0.32)  # zinc / concreto oscuro
 # OpenStreetMap; basta una parte, sin importar mayúsculas ni tildes) o por id de OSM.
 # Ejemplo: EDIFICIOS_PROPIOS = ["Edificio Metálico", "Catedral Metropolitana"]
 EDIFICIOS_PROPIOS = []
+
+# San José 2060: cómo creció la ciudad (ver ciudad_2060.py para todas las opciones).
+# Pon "activar": False para volver a la ciudad de hoy.
+CRECIMIENTO = {
+    "activar": True,
+    "prob_torre": 0.25,            # de los edificios grandes junto a avenidas, cuántos son torre
+    "pisos_torre": (16, 55),
+    "prob_ampliacion": 0.22,       # pisos nuevos encima, en calles normales
+    "prob_ampliacion_avenida": 0.45,
+    "pisos_ampliacion": (2, 6),
+    "prob_rotulo": 0.45,           # edificios con rótulo de neón
+}

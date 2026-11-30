@@ -89,6 +89,11 @@ Para usarlas: arrástralas a `Content/Materiales`, clic derecho en cada una > **
 
 Regla de licencias: Google Maps o los 3D Tiles se pueden **mirar** como referencia, pero el modelo y las texturas tienen que ser tuyos (OpenStreetMap, tus fotos y tu modelado).
 
+### San José 2060 (modo futurista)
+El generador ya construye la versión 2060 (torres, pisos nuevos y rótulos de neón; se apaga con `"activar": False` en `CRECIMIENTO`). En Unreal, después de `importar_en_unreal.py`:
+1. `materiales_2060.py`: importa las texturas de `herramientas/texturas/salida2060` y crea los materiales que brillan de noche.
+2. `modo_noche.py` o `modo_dia.py`: cambia la hora del nivel.
+
 ### Paso 4: mejorar el mapa (poco a poco)
 - **Alturas**: OpenStreetMap no tiene la altura de todos los edificios. Los que no la traen reciben una altura "creíble" según su tipo. Corrige a mano los importantes, o mejor aún: agrega `building:levels` en openstreetmap.org y así ayudas a todos.
 - **Relieve**: San José tiene pendientes (baja hacia el río Torres y el río María Aguilar). Para la primera versión el suelo es plano; luego se puede usar un mapa de alturas (DEM) para hacer un Landscape.
