@@ -26,8 +26,13 @@ def origen():
     global _ORIGEN
     if _ORIGEN is not None:
         return _ORIGEN
+    blosm = os.path.join(os.path.dirname(os.path.abspath(__file__)), "datos", "origen_blosm.json")
     centro = getattr(cfg, "MAPA_CENTRO", None)
-    if isinstance(centro, str) and centro.strip():
+    if os.path.exists(blosm):
+        # La ciudad vino de Blosm: se usa su mismo punto (0,0) para que todo calce.
+        with open(blosm) as f:
+            _ORIGEN = json.load(f)
+    elif isinstance(centro, str) and centro.strip():
         _ORIGEN = buscar_centro(centro)
     else:
         _ORIGEN = dict(cfg.ORIGEN)
@@ -57,6 +62,34 @@ def buscar_centro(texto, ruta=None):
     c = {"lat": (min(lats) + max(lats)) / 2, "lon": (min(lons) + max(lons)) / 2}
     print(f'Mapa centrado en {", ".join(sorted(nombres))}: lat {c["lat"]:.5f}, lon {c["lon"]:.5f}')
     return c
+
+
+_ALTURAS = False
+
+
+def altura_suelo(x, y):
+    """Altura del terreno de Blosm en (x, y) metros (0 si no hay datos)."""
+    global _ALTURAS
+    if _ALTURAS is False:
+        ruta = os.path.join(os.path.dirname(os.path.abspath(__file__)), "datos", "alturas_blosm.json")
+        _ALTURAS = None
+        if os.path.exists(ruta):
+            with open(ruta) as f:
+                _ALTURAS = json.load(f)
+    a = _ALTURAS
+    if not a:
+        return 0.0
+    fx, fy = (x - a["x0"]) / a["paso"], (y - a["y0"]) / a["paso"]
+    i = min(max(int(fx), 0), a["nx"] - 2)
+    j = min(max(int(fy), 0), a["ny"] - 2)
+    tx, ty = min(max(fx - i, 0.0), 1.0), min(max(fy - j, 0.0), 1.0)
+    vals = []
+    for (di, dj, w) in ((0, 0, (1 - tx) * (1 - ty)), (1, 0, tx * (1 - ty)), (0, 1, (1 - tx) * ty), (1, 1, tx * ty)):
+        z = a["z"][(j + dj) * a["nx"] + i + di]
+        if z is not None:
+            vals.append((z, w))
+    peso = sum(w for _, w in vals)
+    return sum(z * w for z, w in vals) / peso if peso else 0.0
 
 
 def a_metros(lat, lon):

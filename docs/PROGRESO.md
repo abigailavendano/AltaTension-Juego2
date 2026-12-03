@@ -46,3 +46,7 @@ En cada sesión hay que escribir en Cmd: `scalability 0` y `r.Streaming.PoolSize
 - `portico_chino.py` construye el pórtico (4 columnas rojas, techos con puntas curvas, franja con letrero 中华街, placas "BARRIO CHINO", faroles) y lo ubica en la punta norte del bulevar. Posición a mano con PORTICO en config si hace falta.
 - `formas.py`: formas compartidas (cajas, cilindros, esferas, techo chino, cuadros con imagen).
 - `colores_edificios.py` (antes colores_catedral.py): colores e imágenes de la Catedral y del pórtico en Unreal.
+
+## Barrio Chino con Blosm
+- Se importó el Barrio Chino con el add-on Blosm (terreno + OpenStreetMap desde un map.osm exportado de openstreetmap.org, porque Overpass daba error 502). Guardado en C:\Juegos\blosm\barrio_chino_blosm.blend.
+- `blosm_a_unreal.py` convierte esa escena al formato del proyecto (trozos, materiales M_*, UV por piso) y exporta datos/sanjose_ciudad.fbx; también guarda origen_blosm.json y alturas_blosm.json para que el pórtico calce con el terreno.

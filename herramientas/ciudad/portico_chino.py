@@ -140,6 +140,9 @@ def main():
     if ubicacion is None:
         return
     x, y, rumbo, ancho = ubicacion
+    z = osm.altura_suelo(x, y)  # altura del terreno si la ciudad vino de Blosm
+    if z:
+        print(f"Altura del suelo en el pórtico: {z:.1f} m")
 
     bpy.ops.wm.read_factory_settings(use_empty=True)
     escena = bpy.context.scene
@@ -154,7 +157,7 @@ def main():
         color, rug = COLORES[nombre]
         mat = formas.material(f"M_Portico_{nombre}", color, rug)
         es_cuadro = nombre in ("Letrero", "Placa")
-        pieza.objeto(f"Propio_{NOMBRE}_{nombre}", col, mat, (x, y, 0.0), rumbo,
+        pieza.objeto(f"Propio_{NOMBRE}_{nombre}", col, mat, (x, y, z), rumbo,
                      uvs_caja=not es_cuadro, normales=not es_cuadro)
 
     carpeta = os.path.join(CARPETA, "datos", "edificios")
