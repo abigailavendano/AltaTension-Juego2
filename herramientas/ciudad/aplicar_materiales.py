@@ -60,7 +60,7 @@ def main():
                 eal.save_loaded_asset(malla)
                 cambiadas += 1
 
-    sin_usar = sorted(set(disponibles) - usados - {"M_ColorBase"})
+    sin_usar = sorted(set(disponibles) - usados - {"M_ColorBase", "M_TexturaBase", "M_Base2060"})
     log(f"Piezas actualizadas: {cambiadas}")
     if sin_usar:
         log("Estos materiales no coinciden con ningún nombre de la lista (¿están bien escritos?): " + ", ".join(sin_usar))

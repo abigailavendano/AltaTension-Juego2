@@ -20,7 +20,10 @@ ZONA = {
 # alrededor de él, y ese punto pasa a ser el (0, 0, 0). ZONA de arriba solo se
 # usa entonces para DESCARGAR (sirve de margen); el recorte lo hace el cuadro.
 # Para volver a todo San José centro: MAPA_CENTRO = None.
-MAPA_CENTRO = None  # se llena con el centro del Barrio Chino, ej. {"lat": 9.93, "lon": -84.074}
+# Puede ser un punto {"lat": ..., "lon": ...} o un texto: entonces se buscan en
+# OpenStreetMap las calles cuyo nombre lo contenga ("chino|estudiantes" = cualquiera
+# de las dos palabras) y el mapa se centra en ellas.
+MAPA_CENTRO = "chino|estudiantes"
 MAPA_TAMANO = 500.0  # metros de lado
 
 # Punto que será el (0, 0, 0) del mundo en Blender/Unreal (cuando MAPA_CENTRO es None).
@@ -98,7 +101,7 @@ COLOR_TECHO = (0.35, 0.33, 0.32)  # zinc / concreto oscuro
 # su caja no choque con el modelo propio. Se ponen por nombre (como aparece en
 # OpenStreetMap; basta una parte, sin importar mayúsculas ni tildes) o por id de OSM.
 # Ejemplo: EDIFICIOS_PROPIOS = ["Edificio Metálico", "Catedral Metropolitana"]
-EDIFICIOS_PROPIOS = []
+EDIFICIOS_PROPIOS = ["Portico Chino"]
 # Guardados para cuando el mapa crezca (sus archivos siguen en datos/edificios):
 #   "Catedral Metropolitana"
 
@@ -116,5 +119,5 @@ CRECIMIENTO = {
 
 
 # Se calcula solo: si hay MAPA_CENTRO, el origen se pone ahí.
-if MAPA_CENTRO:
+if isinstance(MAPA_CENTRO, dict):
     ORIGEN = dict(MAPA_CENTRO)

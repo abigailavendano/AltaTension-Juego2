@@ -18,11 +18,53 @@ import config_mapa as cfg  # noqa: E402
 RADIO_TIERRA = 6378137.0
 
 
+_ORIGEN = None
+
+
+def origen():
+    """Punto (0,0) del mapa. Si MAPA_CENTRO es un texto, lo busca en los nombres de las calles."""
+    global _ORIGEN
+    if _ORIGEN is not None:
+        return _ORIGEN
+    centro = getattr(cfg, "MAPA_CENTRO", None)
+    if isinstance(centro, str) and centro.strip():
+        _ORIGEN = buscar_centro(centro)
+    else:
+        _ORIGEN = dict(cfg.ORIGEN)
+    return _ORIGEN
+
+
+def buscar_centro(texto, ruta=None):
+    ruta = ruta or os.path.join(os.path.dirname(os.path.abspath(__file__)), "datos", "sanjose_osm.json")
+    palabras = [sin_tildes(p) for p in texto.split("|") if p.strip()]
+    with open(ruta, encoding="utf-8") as f:
+        crudo = json.load(f)
+    lats, lons, nombres = [], [], set()
+    for e in crudo.get("elements", []):
+        tags = e.get("tags", {})
+        nombre = tags.get("name", "")
+        if e["type"] != "way" or "highway" not in tags or not nombre:
+            continue
+        if any(p in sin_tildes(nombre) for p in palabras):
+            for p in e.get("geometry", []):
+                lats.append(p["lat"])
+                lons.append(p["lon"])
+            nombres.add(nombre)
+    if not lats:
+        raise SystemExit(f'\n*** No hay calles con "{texto}" en el nombre. Busca el nombre real con:\n'
+                         f'    python osm_a_geometria.py --lugares chino\n'
+                         f'    y pon MAPA_CENTRO = {{"lat": ..., "lon": ...}} en config_mapa.py\n')
+    c = {"lat": (min(lats) + max(lats)) / 2, "lon": (min(lons) + max(lons)) / 2}
+    print(f'Mapa centrado en {", ".join(sorted(nombres))}: lat {c["lat"]:.5f}, lon {c["lon"]:.5f}')
+    return c
+
+
 def a_metros(lat, lon):
     """Proyección local (suficientemente exacta para unos pocos km)."""
-    lat0 = math.radians(cfg.ORIGEN["lat"])
-    x = math.radians(lon - cfg.ORIGEN["lon"]) * RADIO_TIERRA * math.cos(lat0)
-    y = math.radians(lat - cfg.ORIGEN["lat"]) * RADIO_TIERRA
+    o = origen()
+    lat0 = math.radians(o["lat"])
+    x = math.radians(lon - o["lon"]) * RADIO_TIERRA * math.cos(lat0)
+    y = math.radians(lat - o["lat"]) * RADIO_TIERRA
     return (x, y)
 
 

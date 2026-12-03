@@ -42,3 +42,7 @@ En cada sesión hay que escribir en Cmd: `scalability 0` y `r.Streaming.PoolSize
 - San José 2060 queda apagado (CRECIMIENTO "activar": False); el código se conserva.
 - La Catedral queda guardada en datos/edificios (no se importa mientras no esté en EDIFICIOS_PROPIOS).
 - `python osm_a_geometria.py --lugares <texto>` busca calles, edificios y lugares por nombre.
+- `MAPA_CENTRO = "chino|estudiantes"`: el mapa se centra solo en las calles del Barrio Chino.
+- `portico_chino.py` construye el pórtico (4 columnas rojas, techos con puntas curvas, franja con letrero 中华街, placas "BARRIO CHINO", faroles) y lo ubica en la punta norte del bulevar. Posición a mano con PORTICO en config si hace falta.
+- `formas.py`: formas compartidas (cajas, cilindros, esferas, techo chino, cuadros con imagen).
+- `colores_edificios.py` (antes colores_catedral.py): colores e imágenes de la Catedral y del pórtico en Unreal.
