@@ -36,3 +36,9 @@ En cada sesión hay que escribir en Cmd: `scalability 0` y `r.Streaming.PoolSize
 - `herramientas/texturas/generar_texturas_2060.py`: fachadas modernas, torres de vidrio y 8 rótulos (imagen de día + imagen de luz).
 - `materiales_2060.py`: crea M_Base2060 (con parámetros Noche, IntensidadLuz, LuzDeDia) y sus instancias.
 - `modo_noche.py` / `modo_dia.py` (usan `hora.py`): cambian materiales, sol, cielo, niebla y posprocesado.
+
+## Cambio de mapa: Barrio Chino (hoy)
+- El mapa del juego pasa a ser el Barrio Chino de San José, como es hoy, en un cuadro de ~500 x 500 m (MAPA_CENTRO / MAPA_TAMANO en config_mapa.py; el centro del mapa es el (0,0,0)).
+- San José 2060 queda apagado (CRECIMIENTO "activar": False); el código se conserva.
+- La Catedral queda guardada en datos/edificios (no se importa mientras no esté en EDIFICIOS_PROPIOS).
+- `python osm_a_geometria.py --lugares <texto>` busca calles, edificios y lugares por nombre.

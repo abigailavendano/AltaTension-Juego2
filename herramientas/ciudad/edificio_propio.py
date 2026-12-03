@@ -160,7 +160,15 @@ def exportar():
         print("\n*** Este archivo no fue creado con 'preparar'. Ábrelo con el .blend de datos/edificios.\n")
         return
     nombre = escena["edificio_nombre"]
-    cx, cy = escena["edificio_centro_x"], escena["edificio_centro_y"]
+    # El centro se vuelve a calcular con el ORIGEN de ahora (por si el mapa cambió de lugar).
+    # El modelo está centrado en el edificio, así que no importa dónde quedaba antes.
+    geo = osm.cargar(separar_propios=False)
+    _, propios = osm.separar_edificios(geo["edificios"], [nombre])
+    if propios:
+        principal = max(propios, key=lambda b: abs(osm.area_con_signo(b["anillo"])))
+        cx, cy = osm.centro(principal["anillo"])
+    else:
+        cx, cy = escena["edificio_centro_x"], escena["edificio_centro_y"]
     col = bpy.data.collections.get("Edificio")
     objetos = [o for o in (col.all_objects if col else []) if o.type == "MESH"]
     if not objetos:

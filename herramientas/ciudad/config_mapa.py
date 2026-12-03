@@ -15,7 +15,15 @@ ZONA = {
     "este": -84.0650,
 }
 
-# Punto que será el (0, 0, 0) del mundo en Blender/Unreal.
+# --- MAPA DEL JUEGO: Barrio Chino ---
+# Si MAPA_CENTRO tiene un punto, el mapa es un cuadro de MAPA_TAMANO metros
+# alrededor de él, y ese punto pasa a ser el (0, 0, 0). ZONA de arriba solo se
+# usa entonces para DESCARGAR (sirve de margen); el recorte lo hace el cuadro.
+# Para volver a todo San José centro: MAPA_CENTRO = None.
+MAPA_CENTRO = None  # se llena con el centro del Barrio Chino, ej. {"lat": 9.93, "lon": -84.074}
+MAPA_TAMANO = 500.0  # metros de lado
+
+# Punto que será el (0, 0, 0) del mundo en Blender/Unreal (cuando MAPA_CENTRO es None).
 # Aproximadamente la Catedral Metropolitana / Parque Central.
 ORIGEN = {"lat": 9.9332, "lon": -84.0795}
 
@@ -90,12 +98,14 @@ COLOR_TECHO = (0.35, 0.33, 0.32)  # zinc / concreto oscuro
 # su caja no choque con el modelo propio. Se ponen por nombre (como aparece en
 # OpenStreetMap; basta una parte, sin importar mayúsculas ni tildes) o por id de OSM.
 # Ejemplo: EDIFICIOS_PROPIOS = ["Edificio Metálico", "Catedral Metropolitana"]
-EDIFICIOS_PROPIOS = ["Catedral Metropolitana"]
+EDIFICIOS_PROPIOS = []
+# Guardados para cuando el mapa crezca (sus archivos siguen en datos/edificios):
+#   "Catedral Metropolitana"
 
 # San José 2060: cómo creció la ciudad (ver ciudad_2060.py para todas las opciones).
 # Pon "activar": False para volver a la ciudad de hoy.
 CRECIMIENTO = {
-    "activar": True,
+    "activar": False,              # el Barrio Chino es de HOY: sin torres ni neón 2060
     "prob_torre": 0.25,            # de los edificios grandes junto a avenidas, cuántos son torre
     "pisos_torre": (16, 55),
     "prob_ampliacion": 0.22,       # pisos nuevos encima, en calles normales
@@ -103,3 +113,8 @@ CRECIMIENTO = {
     "pisos_ampliacion": (2, 6),
     "prob_rotulo": 0.45,           # edificios con rótulo de neón
 }
+
+
+# Se calcula solo: si hay MAPA_CENTRO, el origen se pone ahí.
+if MAPA_CENTRO:
+    ORIGEN = dict(MAPA_CENTRO)

@@ -67,6 +67,24 @@ def quitar_ciudad_vieja():
                 log(f"No se pudo borrar {carpeta}: bórrala a mano y vuelve a correr el script")
 
 
+def edificios_propios_activos():
+    """Nombres de archivo (slug) de los edificios en EDIFICIOS_PROPIOS de config_mapa.py."""
+    import re
+    import sys
+    import unicodedata
+    carpeta = os.path.dirname(os.path.dirname(FBX))
+    if carpeta not in sys.path:
+        sys.path.insert(0, carpeta)
+    import importlib
+    import config_mapa
+    importlib.reload(config_mapa)
+
+    def slug(texto):
+        t = "".join(c for c in unicodedata.normalize("NFD", str(texto)) if unicodedata.category(c) != "Mn").lower()
+        return re.sub(r"[^a-z0-9]+", "_", t).strip("_")
+    return {slug(n) for n in getattr(config_mapa, "EDIFICIOS_PROPIOS", [])}
+
+
 def tarea_importar(archivo, destino):
     tarea = unreal.AssetImportTask()
     tarea.set_editor_property("filename", archivo)
@@ -94,6 +112,12 @@ def importar():
     carpeta_edificios = os.path.join(os.path.dirname(FBX), "edificios")
     propios = sorted(f for f in os.listdir(carpeta_edificios) if f.lower().endswith(".fbx")) \
         if os.path.isdir(carpeta_edificios) else []
+    # Solo los que están anotados en EDIFICIOS_PROPIOS (los demás quedan guardados para después).
+    permitidos = edificios_propios_activos()
+    guardados = [f for f in propios if f[:-4] not in permitidos]
+    propios = [f for f in propios if f[:-4] in permitidos]
+    if guardados:
+        log(f"Guardados sin usar (no están en EDIFICIOS_PROPIOS): {', '.join(f[:-4] for f in guardados)}")
     for f in propios:
         tareas.append(tarea_importar(os.path.join(carpeta_edificios, f), f"{CARPETA_PROPIOS}/{f[:-4]}"))
     unreal.AssetToolsHelpers.get_asset_tools().import_asset_tasks(tareas)

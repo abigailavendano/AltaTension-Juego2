@@ -167,7 +167,11 @@ def convertir(osm):
 # ------------------------------------------------------------ recorte al área
 
 def rectangulo_zona():
-    """(xmin, ymin, xmax, ymax) en metros del área configurada en ZONA."""
+    """(xmin, ymin, xmax, ymax) en metros del mapa: el cuadro de MAPA_TAMANO alrededor de
+    MAPA_CENTRO si existe, o el área de ZONA."""
+    if getattr(cfg, "MAPA_CENTRO", None):
+        m = cfg.MAPA_TAMANO / 2.0
+        return (-m, -m, m, m)
     x0, y0 = a_metros(cfg.ZONA["sur"], cfg.ZONA["oeste"])
     x1, y1 = a_metros(cfg.ZONA["norte"], cfg.ZONA["este"])
     return (min(x0, x1), min(y0, y1), max(x0, x1), max(y0, y1))
@@ -338,6 +342,32 @@ def buscar_por_nombre(texto, ruta=None):
     geo = cargar(ruta, separar_propios=False)
     return [b for b in geo["edificios"] if coincide(b, texto)]
 
+
+if __name__ == "__main__" and len(sys.argv) > 2 and sys.argv[1] == "--lugares":
+    # Busca por nombre en TODO: calles, edificios, parques y puntos (sin recortar al mapa).
+    texto = " ".join(sys.argv[2:])
+    with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "datos", "sanjose_osm.json"), encoding="utf-8") as f:
+        crudo = json.load(f)
+    vistos = 0
+    for e in crudo.get("elements", []):
+        tags = e.get("tags", {})
+        nombres = " | ".join(v for k, v in tags.items() if k.startswith(("name", "alt_name", "old_name")))
+        if not nombres or sin_tildes(texto) not in sin_tildes(nombres):
+            continue
+        if e["type"] == "node":
+            lat, lon = e["lat"], e["lon"]
+        else:
+            pts = e.get("geometry") or [p for m in e.get("members", []) for p in m.get("geometry", [])]
+            if not pts:
+                continue
+            lat = sum(p["lat"] for p in pts) / len(pts)
+            lon = sum(p["lon"] for p in pts) / len(pts)
+        clase = next((f"{k}={tags[k]}" for k in ("highway", "building", "place", "tourism", "historic",
+                                                   "amenity", "leisure", "shop") if k in tags), e["type"])
+        print(f'{nombres[:60]:<60}  {clase:<24}  lat={lat:.5f}  lon={lon:.5f}')
+        vistos += 1
+    print(f"{vistos} resultados")
+    sys.exit(0)
 
 if __name__ == "__main__" and len(sys.argv) > 2 and sys.argv[1] == "--buscar":
     encontrados = buscar_por_nombre(" ".join(sys.argv[2:]))
